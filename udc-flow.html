@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UDC 개선 방향</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.min.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Pretendard', -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 48px;
+  }
+
+  /* Flow Layout */
+  .flow {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+    position: relative;
+  }
+
+  .column {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .column-header {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .column-header.problem { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+  .column-header.solution { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+  .column-header.parser { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+
+  /* Cards */
+  .card {
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    border: 1px solid transparent;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+  }
+
+  .card.problem-card {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.03));
+    border-color: rgba(239, 68, 68, 0.15);
+  }
+  .card.problem-card:hover, .card.problem-card.active {
+    border-color: rgba(239, 68, 68, 0.5);
+    box-shadow: 0 4px 24px rgba(239, 68, 68, 0.15);
+  }
+
+  .card.solution-card {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.08), rgba(34, 197, 94, 0.03));
+    border-color: rgba(34, 197, 94, 0.15);
+  }
+  .card.solution-card:hover, .card.solution-card.active {
+    border-color: rgba(34, 197, 94, 0.5);
+    box-shadow: 0 4px 24px rgba(34, 197, 94, 0.15);
+  }
+
+  .card.parser-card {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(251, 191, 36, 0.03));
+    border-color: rgba(251, 191, 36, 0.15);
+  }
+  .card.parser-card:hover, .card.parser-card.active {
+    border-color: rgba(251, 191, 36, 0.5);
+    box-shadow: 0 4px 24px rgba(251, 191, 36, 0.15);
+  }
+
+  .card-icon {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #f1f5f9;
+    line-height: 1.4;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+
+  .card-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+
+  .badge-server { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+  .badge-client { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+  .badge-pull { background: rgba(251, 146, 60, 0.2); color: #fb923c; }
+
+  /* SVG Arrows */
+  .arrows-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .arrow-path {
+    fill: none;
+    stroke-width: 1.5;
+    opacity: 0.12;
+    transition: opacity 0.3s, stroke-width 0.3s;
+  }
+
+  .arrow-path.highlight {
+    opacity: 0.7;
+    stroke-width: 2.5;
+  }
+
+  .arrow-path.server { stroke: #60a5fa; }
+  .arrow-path.client { stroke: #c084fc; }
+  .arrow-path.pull { stroke: #fb923c; }
+  .arrow-path.parser-link { stroke: #fbbf24; stroke-dasharray: 6 4; }
+
+  /* Dimming */
+  .card.dimmed {
+    opacity: 0.2;
+    transform: scale(0.98);
+  }
+
+  /* Arrow Column */
+  .arrow-col {
+    width: 60px;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .flow {
+      flex-direction: column;
+    }
+    .arrow-col { display: none; }
+    .card-badge { display: inline-block; }
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .legend-dot.server { background: #60a5fa; }
+  .legend-dot.client { background: #c084fc; }
+  .legend-dot.pull { background: #fb923c; }
+  .legend-dot.parser { background: #fbbf24; }
+
+  .tip {
+    text-align: center;
+    font-size: 12px;
+    color: #475569;
+    margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>UDC 도매사이트 데이터 수집 — 개선 방향</h1>
+  <p class="subtitle"></p>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot server"></div>서버 기반 수집</div>
+    <div class="legend-item"><div class="legend-dot client"></div>클라이언트 확장프로그램</div>
+    <div class="legend-item"><div class="legend-dot pull"></div>PULL 방식 전환</div>
+    <div class="legend-item"><div class="legend-dot parser"></div>파서 전략</div>
+  </div>
+
+  <div class="flow" id="flow">
+    <!-- Problems -->
+    <div class="column" id="col-problems">
+      <div class="column-header problem">문제점</div>
+
+      <div class="card problem-card" data-id="p5" data-targets="s1" data-color="server">
+        <div class="card-icon">🔒</div>
+        <div class="card-title">메이저 사이트 호출량 제어</div>
+        <div class="card-desc">IP당 15,000회 제한. 클라이언트 분산 수집 불가능한 구조</div>
+        <div class="card-badge badge-server">→ 서버 수집</div>
+      </div>
+
+      <div class="card problem-card" data-id="p1" data-targets="s1" data-color="server">
+        <div class="card-icon">⏱️</div>
+        <div class="card-title">동기방식이라 느리다</div>
+        <div class="card-desc">모든 처리가 순차적. 배치 강제대기, 상품 많으면 시간 폭증</div>
+        <div class="card-badge badge-server">→ 서버 수집</div>
+      </div>
+
+      <div class="card problem-card" data-id="p3" data-targets="s2,ps" data-color="client,parser-link">
+        <div class="card-icon">📈</div>
+        <div class="card-title">마이너 사이트가 점점 늘어난다</div>
+        <div class="card-desc">빠른 마켓추가 대응 필요. 현재 구조로는 추가할 때마다 개발 필요</div>
+        <div class="card-badge badge-client">→ 클라이언트</div>
+      </div>
+
+      <div class="card problem-card" data-id="p2" data-targets="s2,s3" data-color="client,pull">
+        <div class="card-icon">📦</div>
+        <div class="card-title">PUSH 방식이라 느리고 복잡</div>
+        <div class="card-desc">현업이 데이터 확인해야 하고, 전달 과정에서 휴먼에러 발생</div>
+        <div class="card-badge badge-client">→ 클라이언트</div>
+        <div class="card-badge badge-pull">→ PULL</div>
+      </div>
+
+      <div class="card problem-card" data-id="p4" data-targets="s3" data-color="pull">
+        <div class="card-icon">🙋</div>
+        <div class="card-title">일부 사용자는 PULL을 원한다</div>
+        <div class="card-desc">넣어주는 게 아니라 직접 가져가는 방식을 선호하는 사용자 존재</div>
+        <div class="card-badge badge-pull">→ PULL</div>
+      </div>
+
+      <div class="card problem-card" data-id="p6" data-targets="s1,s2" data-color="server,client">
+        <div class="card-icon">🔀</div>
+        <div class="card-title">수집 구조 이원화</div>
+        <div class="card-desc">재고있는 도매 → 전체 수집<br>재고없는 플랫폼 → 공급사 1개씩</div>
+        <div class="card-badge badge-server">→ 서버 수집</div>
+        <div class="card-badge badge-client">→ 클라이언트</div>
+      </div>
+    </div>
+
+    <!-- Arrow space -->
+    <div class="arrow-col"></div>
+
+    <!-- Solutions -->
+    <div class="column" id="col-solutions">
+      <div class="column-header solution">해결 방향</div>
+
+      <div class="card solution-card" data-id="s1" data-sources="p1,p5,p6" data-color="server">
+        <div class="card-icon">🖥️</div>
+        <div class="card-title">서버 기반 수집</div>
+        <div class="card-desc">
+          <strong>👉 우리가 수집</strong><br>
+          메이저 API 도매사이트 대상<br>
+          비동기 병렬 처리로 성능 해결<br>
+          IP 로테이션 풀로 호출량 관리<br>
+          재고유무별 수집 로직 통합
+        </div>
+      </div>
+
+      <div class="card solution-card" data-id="s2" data-sources="p2,p3" data-color="client">
+        <div class="card-icon">🧩</div>
+        <div class="card-title">클라이언트 확장프로그램</div>
+        <div class="card-desc">
+          <strong>👉 사용자가 수집</strong><br>
+          소규모 1:1 도매사이트 대상<br>
+          우리가 파서 만들어 오픈<br>
+          사용자는 실행만 → PUSH 탈피<br>
+          사용자 PC에서 직접 체크 가능
+        </div>
+      </div>
+
+      <div class="card solution-card" data-id="s3" data-sources="p2,p4" data-color="pull">
+        <div class="card-icon">📤</div>
+        <div class="card-title">PULL 방식 전환</div>
+        <div class="card-desc">
+          <strong>👉 사용자가 가져감</strong><br>
+          조회 API 제공<br>
+          현업 확인/전달 과정 제거<br>
+          휴먼에러 원천 차단<br>
+          Push → Pull 점진적 전환
+        </div>
+      </div>
+    </div>
+
+    <!-- Arrow space -->
+    <div class="arrow-col"></div>
+
+    <!-- Parser Strategy -->
+    <div class="column" id="col-parser">
+      <div class="column-header parser">파서 전략</div>
+
+      <div class="card parser-card" data-id="ps" data-sources="p3,s2">
+        <div class="card-icon">🤖</div>
+        <div class="card-title">200개+ 사이트 빠른 대응</div>
+        <div class="card-desc">
+          <strong>플랫폼 자동 식별</strong><br>
+          Cafe24 / MakeShop / GoDoMall<br><br>
+          <strong>플랫폼별 공통 파서</strong><br>
+          실제 작업량 대폭 감소<br><br>
+          <strong>개별 사이트 LLM 자동생성</strong><br>
+          HTML → 파서 자동생성 → 검증<br><br>
+          <strong>파서 이상 자동 감지</strong><br>
+          상품수 급감 / 필드 누락 알림
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="tip">💡 카드를 클릭하면 연결된 문제↔해결책이 하이라이트됩니다</p>
+</div>
+
+<svg class="arrows-svg" id="arrowsSvg">
+  <defs>
+    <marker id="arrow-server" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrow-client" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#c084fc"/>
+    </marker>
+    <marker id="arrow-pull" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#fb923c"/>
+    </marker>
+    <marker id="arrow-parser" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#fbbf24"/>
+    </marker>
+  </defs>
+</svg>
+
+<script>
+const connections = [
+  { from: 'p1', to: 's1', color: 'server' },
+  { from: 'p2', to: 's2', color: 'client' },
+  { from: 'p2', to: 's3', color: 'pull' },
+  { from: 'p3', to: 's2', color: 'client' },
+  { from: 'p4', to: 's3', color: 'pull' },
+  { from: 'p5', to: 's1', color: 'server' },
+  { from: 'p6', to: 's1', color: 'server' },
+  { from: 'p6', to: 's2', color: 'client' },
+  { from: 's2', to: 'ps', color: 'parser-link' },
+  { from: 'p3', to: 'ps', color: 'parser-link' },
+];
+
+const svg = document.getElementById('arrowsSvg');
+let paths = [];
+
+function getCardCenter(id) {
+  const el = document.querySelector(`[data-id="${id}"]`);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { 
+    left: r.left + r.width, 
+    right: r.left, 
+    cy: r.top + r.height / 2,
+    cx: r.left + r.width / 2
+  };
+}
+
+function drawArrows() {
+  // Clear
+  while (svg.querySelector('path')) svg.querySelector('path').remove();
+  paths = [];
+
+  const svgRect = svg.getBoundingClientRect();
+
+  connections.forEach(conn => {
+    const from = getCardCenter(conn.from);
+    const to = getCardCenter(conn.to);
+    if (!from || !to) return;
+
+    const x1 = from.left - svgRect.left;
+    const y1 = from.cy - svgRect.top;
+    const x2 = to.right - svgRect.left;
+    const y2 = to.cy - svgRect.top;
+
+    const cpx = (x1 + x2) / 2;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M${x1},${y1} C${cpx},${y1} ${cpx},${y2} ${x2},${y2}`);
+    path.classList.add('arrow-path', conn.color);
+    
+    const markerColor = conn.color === 'parser-link' ? 'parser' : conn.color;
+    path.setAttribute('marker-end', `url(#arrow-${markerColor})`);
+    
+    path.dataset.from = conn.from;
+    path.dataset.to = conn.to;
+    svg.appendChild(path);
+    paths.push(path);
+  });
+}
+
+function resizeSvg() {
+  const body = document.body;
+  svg.setAttribute('width', body.scrollWidth);
+  svg.setAttribute('height', body.scrollHeight);
+  svg.style.width = body.scrollWidth + 'px';
+  svg.style.height = body.scrollHeight + 'px';
+  drawArrows();
+}
+
+// Interaction
+const allCards = document.querySelectorAll('.card');
+
+allCards.forEach(card => {
+  card.addEventListener('click', () => {
+    const id = card.dataset.id;
+    const isActive = card.classList.contains('active');
+
+    // Reset all
+    allCards.forEach(c => { c.classList.remove('active', 'dimmed'); });
+    paths.forEach(p => p.classList.remove('highlight'));
+
+    if (isActive) return;
+
+    // Find connected
+    const connectedIds = new Set([id]);
+    connections.forEach(conn => {
+      if (conn.from === id) connectedIds.add(conn.to);
+      if (conn.to === id) connectedIds.add(conn.from);
+    });
+
+    allCards.forEach(c => {
+      if (connectedIds.has(c.dataset.id)) {
+        c.classList.add('active');
+      } else {
+        c.classList.add('dimmed');
+      }
+    });
+
+    paths.forEach(p => {
+      if (p.dataset.from === id || p.dataset.to === id) {
+        p.classList.add('highlight');
+      }
+    });
+  });
+});
+
+// Click outside to reset
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.card')) {
+    allCards.forEach(c => { c.classList.remove('active', 'dimmed'); });
+    paths.forEach(p => p.classList.remove('highlight'));
+  }
+});
+
+window.addEventListener('resize', resizeSvg);
+setTimeout(resizeSvg, 100);
+setTimeout(resizeSvg, 500);
+</script>
+</body>
+</html>
