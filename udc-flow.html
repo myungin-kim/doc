@@ -269,10 +269,11 @@
         <div class="card-badge badge-pull">→ PULL</div>
       </div>
 
-      <div class="card problem-card" data-id="p4" data-targets="s3" data-color="pull">
+      <div class="card problem-card" data-id="p4" data-targets="s2,s3" data-color="client,pull">
         <div class="card-icon">🙋</div>
-        <div class="card-title">일부 사용자는 PULL을 원한다</div>
-        <div class="card-desc">넣어주는 게 아니라 직접 가져가는 방식을 선호하는 사용자 존재</div>
+        <div class="card-title">사용자가 직접 체크/수집할 수 없음</div>
+        <div class="card-desc">원할 때 본인 PC로 체크하고 싶지만 불가. 일부는 PULL 방식을 원함</div>
+        <div class="card-badge badge-client">→ 클라이언트</div>
         <div class="card-badge badge-pull">→ PULL</div>
       </div>
 
@@ -292,7 +293,7 @@
     <div class="column" id="col-solutions">
       <div class="column-header solution">해결 방향</div>
 
-      <div class="card solution-card" data-id="s1" data-sources="p1,p5,p6" data-color="server">
+      <div class="card solution-card" data-id="s1" data-sources="p1,p5,p6,p7,p8" data-color="server">
         <div class="card-icon">🖥️</div>
         <div class="card-title">서버 기반 수집</div>
         <div class="card-desc">
@@ -300,11 +301,11 @@
           메이저 API 도매사이트 대상<br>
           비동기 병렬 처리로 성능 해결<br>
           IP 로테이션 풀로 호출량 관리<br>
-          재고유무별 수집 로직 통합
+          체크주기 효율화 · 자동 스케줄링
         </div>
       </div>
 
-      <div class="card solution-card" data-id="s2" data-sources="p2,p3" data-color="client">
+      <div class="card solution-card" data-id="s2" data-sources="p2,p3,p7,p9" data-color="client">
         <div class="card-icon">🧩</div>
         <div class="card-title">클라이언트 확장프로그램</div>
         <div class="card-desc">
@@ -312,7 +313,7 @@
           소규모 1:1 도매사이트 대상<br>
           우리가 파서 만들어 오픈<br>
           사용자는 실행만 → PUSH 탈피<br>
-          사용자 PC에서 직접 체크 가능
+          원할 때 본인 PC에서 직접 체크 가능
         </div>
       </div>
 
@@ -324,6 +325,7 @@
           조회 API 제공<br>
           현업 확인/전달 과정 제거<br>
           휴먼에러 원천 차단<br>
+          1회 조회로 모든 변경사항 동시 반영<br>
           Push → Pull 점진적 전환
         </div>
       </div>
@@ -379,6 +381,7 @@ const connections = [
   { from: 'p2', to: 's2', color: 'client' },
   { from: 'p2', to: 's3', color: 'pull' },
   { from: 'p3', to: 's2', color: 'client' },
+  { from: 'p4', to: 's2', color: 'client' },
   { from: 'p4', to: 's3', color: 'pull' },
   { from: 'p5', to: 's1', color: 'server' },
   { from: 'p6', to: 's1', color: 'server' },
